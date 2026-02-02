@@ -1,0 +1,43 @@
+name: Deploy to Azure
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  AZURE_WEBAPP_NAME: your-app-name    # Set this to your Azure App Service name
+  AZURE_WEBAPP_PACKAGE_PATH: '.'      # Set this to your app path
+  DOTNET_VERSION: '8.0.x'             # Set this to the .NET version to use
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Restore dependencies
+      run: dotnet restore StockDb.Api/StockDb.Api.csproj
+
+    - name: Build
+      run: dotnet build StockDb.Api/StockDb.Api.csproj --configuration Release --no-restore
+
+    - name: Publish
+      run: dotnet publish StockDb.Api/StockDb.Api.csproj --configuration Release --no-build --output ./publish
+
+    - name: Deploy to Azure Web App
+      uses: azure/webapps-deploy@v3
+      with:
+        app-name: ${{ env.AZURE_WEBAPP_NAME }}
+        publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+        package: ./publish
+
+
+

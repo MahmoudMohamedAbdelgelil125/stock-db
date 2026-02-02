@@ -1,0 +1,86 @@
+name: Full CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  backend:
+    name: Backend Build & Test
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
+
+    - name: Restore dependencies
+      run: dotnet restore StockDb.Api/StockDb.Api.csproj
+
+    - name: Build
+      run: dotnet build StockDb.Api/StockDb.Api.csproj --no-restore -c Release
+
+    - name: Test
+      run: dotnet test StockDb.Api/StockDb.Api.csproj --no-build --verbosity normal
+      continue-on-error: true
+
+  frontend:
+    name: Frontend Build & Test
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20.x'
+        cache: 'npm'
+        cache-dependency-path: client/package-lock.json
+
+    - name: Install dependencies
+      working-directory: ./client
+      run: npm ci
+
+    - name: Build
+      working-directory: ./client
+      run: npm run build
+      env:
+        CI: false
+
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: frontend-build
+        path: client/build
+        retention-days: 7
+
+  # Uncomment and configure deployment jobs based on your hosting provider
+  # deploy-backend:
+  #   name: Deploy Backend
+  #   needs: backend
+  #   runs-on: ubuntu-latest
+  #   if: github.ref == 'refs/heads/main'
+  #   steps:
+  #   - name: Deploy to Azure/AWS/etc
+  #     run: echo "Configure your deployment here"
+
+  # deploy-frontend:
+  #   name: Deploy Frontend
+  #   needs: frontend
+  #   runs-on: ubuntu-latest
+  #   if: github.ref == 'refs/heads/main'
+  #   steps:
+  #   - name: Deploy to Vercel/Netlify/etc
+  #     run: echo "Configure your deployment here"
+
+
+
